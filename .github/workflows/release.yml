@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión del release (ej. 0.1.0). Se publicará como v<versión>. Debe coincidir con Cargo.toml."
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+            target: ""
+            bin: musicJavi.exe
+          - os: macos-latest
+            name: macos-arm64
+            target: ""
+            bin: musicJavi
+          - os: macos-latest
+            name: macos-x64
+            target: x86_64-apple-darwin
+            bin: musicJavi
+          - os: ubuntu-22.04
+            name: linux-x64
+            target: ""
+            bin: musicJavi
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
+
+      - name: Dependencias de sistema (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libfontconfig1-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libwayland-dev libx11-dev libxcursor-dev \
+            libxrandr-dev libxi-dev libgl1-mesa-dev
+
+      - name: Compilar
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${{ matrix.target }}" ]; then
+            cargo build --release --target "${{ matrix.target }}"
+            BIN="target/${{ matrix.target }}/release/${{ matrix.bin }}"
+          else
+            cargo build --release
+            BIN="target/release/${{ matrix.bin }}"
+          fi
+          echo "BIN=$BIN" >> "$GITHUB_ENV"
+
+      - name: Empaquetar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "$env:BIN" -DestinationPath "dist/musicJavi-$v-${{ matrix.name }}.zip"
+
+      - name: Empaquetar (macOS / Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          mkdir -p dist stage
+          cp "$BIN" stage/musicJavi
+          tar -czf "dist/musicJavi-${VERSION}-${{ matrix.name }}.tar.gz" -C stage musicJavi
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: musicjavi-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar todos los paquetes
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publicar release en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.inputs.version && format('v{0}', github.event.inputs.version) || github.ref_name }}
+        run: |
+          set -euo pipefail
+          ls -la dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "musicJavi $TAG" --generate-notes
+          fi
