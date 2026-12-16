@@ -532,11 +532,12 @@ impl MusicJaviApp {
                 BgMessage::FilePicked(path) => self.set_input(path),
                 BgMessage::Done(Ok(path)) => {
                     self.is_converting = false;
-                    let name = path
-                        .file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
+                    let dir = path
+                        .parent()
+                        .map(|d| d.display().to_string())
                         .unwrap_or_default();
-                    self.status_banner = Some((true, format!("Conversión lista: {}", name)));
+                    self.status_banner =
+                        Some((true, format!("Descargado correctamente en {}", dir)));
                 }
                 BgMessage::Done(Err(e)) => {
                     self.is_converting = false;
