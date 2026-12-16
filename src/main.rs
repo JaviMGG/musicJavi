@@ -337,23 +337,15 @@ fn execute_conversion(
 fn quality_info(conv: Conversion, quality: Quality, has_fdk: bool) -> String {
     if quality == Quality::Max {
         if can_copy(conv) {
-            return format!(
-                "Destino {}: se intentará copiar el audio original sin recodificar (sin pérdida)",
-                conv.to.label()
-            );
+            return "Copia directa, sin pérdida".to_string();
         }
         return match conv.to {
-            Format::Mp3 => "Destino MP3: VBR de máxima calidad (LAME -q:a 0)".to_string(),
-            _ if has_fdk => "Destino AAC: libfdk_aac en VBR 5".to_string(),
-            _ => "Destino AAC: 320 kbps con el encoder nativo de ffmpeg".to_string(),
+            Format::Mp3 => "VBR máxima calidad · LAME".to_string(),
+            _ if has_fdk => "VBR 5 · libfdk_aac".to_string(),
+            _ => "320 kbps · AAC".to_string(),
         };
     }
-    format!(
-        "Destino {}: {} kbps · {}",
-        conv.to.label(),
-        quality.kbps(conv.to),
-        conv.to.codec_name()
-    )
+    format!("{} kbps · {}", quality.kbps(conv.to), conv.to.codec_name())
 }
 
 // Diálogo nativo de apertura (GTK en Linux, Explorador en Windows, Finder en macOS)
