@@ -12,7 +12,7 @@ Requisito: [Rust](https://rustup.rs). El instalador comprueba también ffmpeg.
 
 ## Calidad
 
-- **Máxima:** MP3 con LAME VBR `-q:a 0`; AAC con `libfdk_aac` VBR 5 si está disponible, si no AAC a 320 kbps. Si se pasa de M4A a MP4 o de MP4 a M4A, el audio se copia sin recodificar.
+- **Máxima (sin pérdida cuando es posible):** MP4→M4A copia directa (sin recodificar). M4A/MP4 se codifican en ALAC (sin pérdida). MP3 usa LAME VBR `-q:a 0` (máxima calidad; MP3 es con pérdida por definición).
 - **Alta / Media / Baja:** bitrates fijos (MP3: 256/192/128 kbps; AAC: 192/128/96 kbps).
 
 ## Atajos

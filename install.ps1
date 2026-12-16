@@ -13,6 +13,8 @@ $InstallDir = Join-Path $env:LOCALAPPDATA "Programs\$AppName"
 $ExePath    = Join-Path $InstallDir "$AppName.exe"
 $StartMenu  = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 $Shortcut   = Join-Path $StartMenu "$AppName.lnk"
+$IconSrc    = Join-Path $Root "assets\icon\musicjavi.ico"
+$IconPath   = Join-Path $InstallDir "$AppName.ico"
 
 function Info($msg) { Write-Host "▸ $msg" -ForegroundColor Magenta }
 function Ok($msg)   { Write-Host "✔ $msg" -ForegroundColor Green }
@@ -74,12 +76,14 @@ New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Get-Process -Name $AppName -ErrorAction SilentlyContinue | Stop-Process -Force
 Copy-Item -Force (Join-Path $Root "target\release\$AppName.exe") $ExePath
 Ok "Programa instalado: $ExePath"
+Copy-Item -Force $IconSrc $IconPath
 
 $shell = New-Object -ComObject WScript.Shell
 $lnk = $shell.CreateShortcut($Shortcut)
 $lnk.TargetPath = $ExePath
 $lnk.WorkingDirectory = $InstallDir
 $lnk.Description = "Conversor de audio MP3 / M4A / MP4"
+$lnk.IconLocation = "$IconPath,0"
 $lnk.Save()
 Ok "Acceso directo en el menú Inicio: $AppName"
 

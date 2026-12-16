@@ -290,7 +290,7 @@ fn container_args(to: Format) -> Vec<String> {
     }
 }
 
-fn encode_args(to: Format, quality: Quality, has_fdk: bool) -> Vec<String> {
+fn encode_args(to: Format, quality: Quality, _has_fdk: bool) -> Vec<String> {
     let s = |v: &str| v.to_string();
     let mut args = match (to, quality) {
         (Format::Mp3, Quality::Max) => vec![s("-c:a"), s("libmp3lame"), s("-q:a"), s("0")],
@@ -300,8 +300,7 @@ fn encode_args(to: Format, quality: Quality, has_fdk: bool) -> Vec<String> {
             s("-b:a"),
             format!("{}k", quality.kbps(to)),
         ],
-        (_, Quality::Max) if has_fdk => vec![s("-c:a"), s("libfdk_aac"), s("-vbr"), s("5")],
-        (_, Quality::Max) => vec![s("-c:a"), s("aac"), s("-b:a"), s("320k")],
+        (Format::M4a | Format::Mp4, Quality::Max) => vec![s("-c:a"), s("alac")],
         _ => vec![
             s("-c:a"),
             s("aac"),
@@ -334,15 +333,14 @@ fn execute_conversion(
 }
 
 // Descripción de lo que se va a hacer con el perfil elegido
-fn quality_info(conv: Conversion, quality: Quality, has_fdk: bool) -> String {
+fn quality_info(conv: Conversion, quality: Quality, _has_fdk: bool) -> String {
     if quality == Quality::Max {
         if can_copy(conv) {
             return "Copia directa, sin pérdida".to_string();
         }
         return match conv.to {
-            Format::Mp3 => "VBR máxima calidad · LAME".to_string(),
-            _ if has_fdk => "VBR 5 · libfdk_aac".to_string(),
-            _ => "320 kbps · AAC".to_string(),
+            Format::Mp3 => "VBR máxima calidad · LAME (MP3 con pérdida)".to_string(),
+            _ => "ALAC · sin pérdida".to_string(),
         };
     }
     format!("{} kbps · {}", quality.kbps(conv.to), conv.to.codec_name())

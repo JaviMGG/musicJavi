@@ -14,9 +14,13 @@ OS="$(uname -s)"
 
 # Rutas específicas de Linux (lanzador de escritorio)
 APPS_DIR="$HOME/.local/share/applications"
-ICON_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
+ICON_DIR="$HOME/.local/share/icons/hicolor/512x512/apps"
 DESKTOP_FILE="$APPS_DIR/musicjavi.desktop"
-ICON_FILE="$ICON_DIR/musicjavi.svg"
+ICON_FILE="$ICON_DIR/musicjavi.png"
+OLD_ICON_FILE="$HOME/.local/share/icons/hicolor/256x256/apps/musicjavi.svg"  # icono de versiones anteriores
+
+# Logo de la app (assets/icon): PNG para Linux, ICNS para macOS, ICO para Windows
+ICON_SRC="$ROOT/assets/icon"
 
 # Rutas específicas de macOS (bundle de aplicación)
 MAC_APP="$HOME/Applications/$APP_NAME.app"
@@ -43,7 +47,7 @@ if [[ "${1:-}" == "--uninstall" ]]; then
     pkill -x "$APP_NAME" 2>/dev/null || true
     rm -f "$BIN_DIR/$APP_NAME"
     if [[ "$OS" == "Linux" ]]; then
-        rm -f "$DESKTOP_FILE" "$ICON_FILE"
+        rm -f "$DESKTOP_FILE" "$ICON_FILE" "$OLD_ICON_FILE"
         command -v update-desktop-database >/dev/null && update-desktop-database "$APPS_DIR" 2>/dev/null || true
         command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -f "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
     else
@@ -124,23 +128,9 @@ ok "Binario instalado: $BIN_DIR/$APP_NAME"
 if [[ "$OS" == "Linux" ]]; then
     mkdir -p "$APPS_DIR" "$ICON_DIR"
 
-    # icono SVG simple (nota musical morada)
-    cat > "$ICON_FILE" <<'SVG'
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3a2a4e"/>
-      <stop offset="100%" stop-color="#161c24"/>
-    </linearGradient>
-  </defs>
-  <rect x="16" y="16" width="224" height="224" rx="48" fill="url(#bg)"/>
-  <path d="M104 168 V84 L184 64 V148" fill="none" stroke="#3a2a4e" stroke-width="14" stroke-linejoin="round"/>
-  <path d="M104 168 V84 L184 64 V148" fill="none" stroke="#b080f5" stroke-width="10" stroke-linejoin="round"/>
-  <circle cx="88" cy="172" r="22" fill="#b080f5"/>
-  <circle cx="168" cy="152" r="22" fill="#b080f5"/>
-  <text x="128" y="224" font-family="monospace" font-size="22" font-weight="700" fill="#9aa3ae" text-anchor="middle" letter-spacing="3">MUSICJAVI</text>
-</svg>
-SVG
+    # logo real de musicJavi (quita el SVG de versiones anteriores)
+    rm -f "$OLD_ICON_FILE"
+    cp "$ICON_SRC/musicjavi.png" "$ICON_FILE"
     ok "Icono instalado: $ICON_FILE"
 
     cat > "$DESKTOP_FILE" <<EOF
@@ -164,8 +154,9 @@ EOF
 else
     # macOS: bundle mínimo en ~/Applications (aparece en Launchpad y Spotlight)
     rm -rf "$MAC_APP"
-    mkdir -p "$MAC_APP/Contents/MacOS"
+    mkdir -p "$MAC_APP/Contents/MacOS" "$MAC_APP/Contents/Resources"
     cp "$BIN_DIR/$APP_NAME" "$MAC_APP/Contents/MacOS/$APP_NAME"
+    cp "$ICON_SRC/musicjavi.icns" "$MAC_APP/Contents/Resources/musicjavi.icns"
     cat > "$MAC_APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -178,6 +169,7 @@ else
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleExecutable</key><string>$APP_NAME</string>
+    <key>CFBundleIconFile</key><string>musicjavi</string>
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
