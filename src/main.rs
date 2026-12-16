@@ -577,12 +577,14 @@ impl MusicJaviApp {
         );
 
         // Flecha horizontal dibujada a mano (las fuentes por defecto no incluyen el glifo "→")
-        let start = x_from + 11.0;
-        let end = x_to - 11.0;
-        let arrow = Stroke::new(1.2_f32, Color32::from_rgb(120, 130, 144));
+        // Flecha corta, centrada entre las dos etiquetas
+        let half = w * 0.1;
+        let start = rect.center().x - half;
+        let end = rect.center().x + half;
+        let arrow = Stroke::new(1.0_f32, Color32::from_rgb(120, 130, 144));
         painter.line_segment([Pos2::new(start, cy), Pos2::new(end, cy)], arrow);
-        painter.line_segment([Pos2::new(end - 4.0, cy - 3.5), Pos2::new(end, cy)], arrow);
-        painter.line_segment([Pos2::new(end - 4.0, cy + 3.5), Pos2::new(end, cy)], arrow);
+        painter.line_segment([Pos2::new(end - 3.0, cy - 2.5), Pos2::new(end, cy)], arrow);
+        painter.line_segment([Pos2::new(end - 3.0, cy + 2.5), Pos2::new(end, cy)], arrow);
 
         painter.text(
             Pos2::new(x_to, cy),
