@@ -97,6 +97,17 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Compress-Archive -Path "$env:BIN", "ffmpeg${{ matrix.ffmpeg_ext }}", "FFMPEG_LICENSE.txt" -DestinationPath "dist/musicJavi-$v-${{ matrix.name }}.zip"
 
+      - name: Crear instalador (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { throw "No se encontró ISCC" }
+          & $iscc /DAppVersion=$v installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló con código $LASTEXITCODE" }
+
       - name: Empaquetar (macOS / Linux)
         if: runner.os != 'Windows'
         shell: bash

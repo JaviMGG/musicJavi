@@ -1,7 +1,12 @@
 # musicJavi
 
 Conversor de audio y vídeo (MP4 → MP3/M4A, M4A → MP3, MP3 → M4A) con interfaz gráfica.
-Funciona en Windows, macOS y Linux. Los paquetes de release incluyen **ffmpeg**, así que no hay que instalar nada más: descomprime, ejecuta `musicJavi` (o `musicJavi.exe`) y deja `ffmpeg` (`ffmpeg.exe` en Windows) junto a él.
+Funciona en Windows, macOS y Linux. Las releases incluyen **ffmpeg**, así que no hay que instalar nada más.
+
+## Instalación
+
+- **Windows:** descarga `musicJavi-<versión>-windows-installer.exe` de la última release, ábrelo y sigue el asistente (instala la app y FFmpeg, crea accesos y desinstalador). También hay un `.zip` portable por si prefieres no instalar.
+- **macOS / Linux:** descarga el `.tar.gz` de tu plataforma, descomprímelo y ejecuta `musicJavi` con `ffmpeg` junto a él.
 
 ## Instalación desde el código
 
@@ -21,4 +26,4 @@ Requisito: [Rust](https://rustup.rs) y **ffmpeg en el PATH** (los binarios de la
 
 ## Releases
 
-Al crear un tag `v*` (o lanzando el workflow manualmente), GitHub Actions compila para Windows x64, macOS arm64 y x64, y Linux x64, y publica en la página de releases un paquete por plataforma con `musicJavi`, `ffmpeg` y la licencia de FFmpeg.
+Al crear un tag `v*` (o lanzando el workflow manualmente), GitHub Actions compila para Windows x64, macOS arm64 y x64, y Linux x64. Publica un instalador de Windows, un `.zip` portable para Windows y `.tar.gz` para macOS/Linux, todos con `musicJavi`, `ffmpeg` y la licencia de FFmpeg.
