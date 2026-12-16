@@ -1191,14 +1191,34 @@ impl eframe::App for MusicJaviApp {
     }
 }
 
+// Logo de la app, incrustado en el binario. Se usa como icono de la ventana (barra de tareas en Windows y Linux/X11).
+fn app_icon() -> Option<egui::IconData> {
+    let img = image::load_from_memory(include_bytes!("../assets/icon/musicjavi.png"))
+        .ok()?
+        .into_rgba8();
+    let (width, height) = img.dimensions();
+    Some(egui::IconData {
+        rgba: img.into_raw(),
+        width,
+        height,
+    })
+}
+
 fn main() -> eframe::Result<()> {
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_inner_size([1100.0, 690.0])
+        .with_min_inner_size([900.0, 590.0])
+        .with_title("musicJavi — Conversor de audio y vídeo")
+        // Debe coincidir con el nombre del .desktop (Wayland lo usa para asociar la ventana con el lanzador)
+        .with_app_id("musicjavi");
+    if let Some(icon) = app_icon() {
+        viewport = viewport.with_icon(icon);
+    }
+
     let options = eframe::NativeOptions {
         // Sin vsync para evitar bloqueos en compositores Wayland al cambiar de escritorio virtual
         vsync: false,
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1100.0, 690.0])
-            .with_min_inner_size([900.0, 590.0])
-            .with_title("musicJavi — Conversor de audio y vídeo"),
+        viewport,
         ..Default::default()
     };
 

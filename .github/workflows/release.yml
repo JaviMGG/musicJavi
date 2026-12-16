@@ -115,11 +115,43 @@ jobs:
           set -euo pipefail
           VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           mkdir -p dist stage
-          cp "$BIN" stage/musicJavi
-          cp "ffmpeg${{ matrix.ffmpeg_ext }}" stage/ffmpeg
-          cp FFMPEG_LICENSE.txt stage/FFMPEG_LICENSE.txt
-          chmod +x stage/ffmpeg
-          tar -czf "dist/musicJavi-${VERSION}-${{ matrix.name }}.tar.gz" -C stage musicJavi ffmpeg FFMPEG_LICENSE.txt
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            # Bundle .app: sin él macOS no muestra el logo en el Dock, Launchpad ni Finder
+            APP="stage/musicJavi.app"
+            mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+            cp "$BIN" "$APP/Contents/MacOS/musicJavi"
+            cp "ffmpeg${{ matrix.ffmpeg_ext }}" "$APP/Contents/MacOS/ffmpeg"
+            chmod +x "$APP/Contents/MacOS/musicJavi" "$APP/Contents/MacOS/ffmpeg"
+            cp assets/icon/musicjavi.icns "$APP/Contents/Resources/musicjavi.icns"
+            cp FFMPEG_LICENSE.txt "$APP/Contents/Resources/FFMPEG_LICENSE.txt"
+            cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleName</key><string>musicJavi</string>
+              <key>CFBundleDisplayName</key><string>musicJavi</string>
+              <key>CFBundleIdentifier</key><string>com.musicjavi.app</string>
+              <key>CFBundleVersion</key><string>${VERSION}</string>
+              <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+              <key>CFBundlePackageType</key><string>APPL</string>
+              <key>CFBundleExecutable</key><string>musicJavi</string>
+              <key>CFBundleIconFile</key><string>musicjavi</string>
+              <key>LSMinimumSystemVersion</key><string>11.0</string>
+              <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+            tar -czf "dist/musicJavi-${VERSION}-${{ matrix.name }}.tar.gz" -C stage musicJavi.app
+          else
+            # Linux: el icono de la ventana va incrustado en el binario; el PNG sirve para crear el lanzador (ver install.sh)
+            cp "$BIN" stage/musicJavi
+            cp "ffmpeg${{ matrix.ffmpeg_ext }}" stage/ffmpeg
+            cp FFMPEG_LICENSE.txt stage/FFMPEG_LICENSE.txt
+            cp assets/icon/musicjavi.png stage/musicjavi.png
+            chmod +x stage/ffmpeg stage/musicJavi
+            tar -czf "dist/musicJavi-${VERSION}-${{ matrix.name }}.tar.gz" -C stage musicJavi ffmpeg FFMPEG_LICENSE.txt musicjavi.png
+          fi
 
       - name: Subir artefacto
         uses: actions/upload-artifact@v4

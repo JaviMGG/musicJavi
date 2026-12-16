@@ -6,7 +6,8 @@ Funciona en Windows, macOS y Linux. Las releases incluyen **ffmpeg**, así que n
 ## Instalación
 
 - **Windows:** descarga `musicJavi-<versión>-windows-installer.exe` de la última release, ábrelo y sigue el asistente (instala la app y FFmpeg, crea accesos y desinstalador). También hay un `.zip` portable por si prefieres no instalar.
-- **macOS / Linux:** descarga el `.tar.gz` de tu plataforma, descomprímelo y ejecuta `musicJavi` con `ffmpeg` junto a él.
+- **macOS:** descarga el `.tar.gz`, descomprímelo y arrastra `musicJavi.app` a Aplicaciones.
+- **Linux:** descarga el `.tar.gz`, descomprímelo y ejecuta `musicJavi` con `ffmpeg` junto a él. Para que aparezca el logo en el lanzador, usa `./install.sh` desde el código fuente (o crea un `.desktop` que apunte a `musicjavi.png`).
 
 ## Instalación desde el código
 
