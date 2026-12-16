@@ -220,10 +220,32 @@ fn output_path(input: &Path, to: Format) -> PathBuf {
     }
 }
 
-// Comando ffmpeg (debe estar en el PATH). En Windows evita que aparezca una consola.
+// Comando ffmpeg (usa el incluido junto al ejecutable o busca en el PATH). En Windows evita que aparezca una consola.
+fn ffmpeg_program() -> PathBuf {
+    #[cfg(target_os = "windows")]
+    let name = "ffmpeg.exe";
+    #[cfg(not(target_os = "windows"))]
+    let name = "ffmpeg";
+
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let bundled = dir.join(name);
+            if bundled.is_file() {
+                return bundled;
+            }
+            if let Some(resources) = dir.parent().map(|p| p.join("Resources").join(name)) {
+                if resources.is_file() {
+                    return resources;
+                }
+            }
+        }
+    }
+    PathBuf::from(name)
+}
+
 fn ffmpeg_cmd() -> Command {
     #[allow(unused_mut)]
-    let mut cmd = Command::new("ffmpeg");
+    let mut cmd = Command::new(ffmpeg_program());
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;

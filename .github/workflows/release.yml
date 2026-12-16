@@ -27,18 +27,26 @@ jobs:
             name: windows-x64
             target: ""
             bin: musicJavi.exe
+            ffmpeg_asset: win32-x64
+            ffmpeg_ext: .exe
           - os: macos-latest
             name: macos-arm64
             target: ""
             bin: musicJavi
+            ffmpeg_asset: darwin-arm64
+            ffmpeg_ext: ""
           - os: macos-latest
             name: macos-x64
             target: x86_64-apple-darwin
             bin: musicJavi
+            ffmpeg_asset: darwin-x64
+            ffmpeg_ext: ""
           - os: ubuntu-22.04
             name: linux-x64
             target: ""
             bin: musicJavi
+            ffmpeg_asset: linux-x64
+            ffmpeg_ext: ""
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +58,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.name }}
+
+      - name: Descargar ffmpeg
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1"
+          curl -fsSL "$BASE/ffmpeg-${{ matrix.ffmpeg_asset }}" -o "ffmpeg${{ matrix.ffmpeg_ext }}"
+          curl -fsSL "$BASE/${{ matrix.ffmpeg_asset }}.LICENSE" -o FFMPEG_LICENSE.txt
+          chmod +x "ffmpeg${{ matrix.ffmpeg_ext }}"
 
       - name: Dependencias de sistema (Linux)
         if: runner.os == 'Linux'
@@ -78,7 +95,7 @@ jobs:
         run: |
           $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path "$env:BIN" -DestinationPath "dist/musicJavi-$v-${{ matrix.name }}.zip"
+          Compress-Archive -Path "$env:BIN", "ffmpeg${{ matrix.ffmpeg_ext }}", "FFMPEG_LICENSE.txt" -DestinationPath "dist/musicJavi-$v-${{ matrix.name }}.zip"
 
       - name: Empaquetar (macOS / Linux)
         if: runner.os != 'Windows'
@@ -88,7 +105,10 @@ jobs:
           VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           mkdir -p dist stage
           cp "$BIN" stage/musicJavi
-          tar -czf "dist/musicJavi-${VERSION}-${{ matrix.name }}.tar.gz" -C stage musicJavi
+          cp "ffmpeg${{ matrix.ffmpeg_ext }}" stage/ffmpeg
+          cp FFMPEG_LICENSE.txt stage/FFMPEG_LICENSE.txt
+          chmod +x stage/ffmpeg
+          tar -czf "dist/musicJavi-${VERSION}-${{ matrix.name }}.tar.gz" -C stage musicJavi ffmpeg FFMPEG_LICENSE.txt
 
       - name: Subir artefacto
         uses: actions/upload-artifact@v4
