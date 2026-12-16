@@ -563,23 +563,29 @@ impl MusicJaviApp {
             Stroke::new(1.0_f32, Color32::from_rgb(54, 64, 76)),
         );
 
-        let cx = rect.center().x;
-        let h = rect.height();
+        // Origen a la izquierda, destino a la derecha, flecha de izquierda a derecha
+        let w = rect.width();
+        let cy = rect.center().y;
+        let x_from = rect.left() + w * 0.2;
+        let x_to = rect.left() + w * 0.8;
         painter.text(
-            Pos2::new(cx, rect.top() + h * 0.28),
+            Pos2::new(x_from, cy),
             Align2::CENTER_CENTER,
             conv.from.label(),
             FontId::monospace(11.0),
             Color32::from_rgb(200, 206, 214),
         );
-        // Flecha dibujada a mano (las fuentes por defecto no incluyen el glifo "↓")
-        let ay = rect.top() + h * 0.50;
+
+        // Flecha horizontal dibujada a mano (las fuentes por defecto no incluyen el glifo "→")
+        let start = x_from + 11.0;
+        let end = x_to - 11.0;
         let arrow = Stroke::new(1.2_f32, Color32::from_rgb(120, 130, 144));
-        painter.line_segment([Pos2::new(cx, ay - 5.0), Pos2::new(cx, ay + 4.0)], arrow);
-        painter.line_segment([Pos2::new(cx - 3.5, ay + 0.5), Pos2::new(cx, ay + 4.0)], arrow);
-        painter.line_segment([Pos2::new(cx + 3.5, ay + 0.5), Pos2::new(cx, ay + 4.0)], arrow);
+        painter.line_segment([Pos2::new(start, cy), Pos2::new(end, cy)], arrow);
+        painter.line_segment([Pos2::new(end - 4.0, cy - 3.5), Pos2::new(end, cy)], arrow);
+        painter.line_segment([Pos2::new(end - 4.0, cy + 3.5), Pos2::new(end, cy)], arrow);
+
         painter.text(
-            Pos2::new(cx, rect.top() + h * 0.74),
+            Pos2::new(x_to, cy),
             Align2::CENTER_CENTER,
             conv.to.label(),
             FontId::monospace(11.0),
